@@ -112,13 +112,13 @@ dialog .top{display:flex;justify-content:space-between;align-items:center}dialog
 #mdl .mt{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;background:#fff}#mdl .mt .b{width:auto;min-height:48px;padding:8px 16px}
 #mdl .mp{padding:14px 18px calc(16px + env(safe-area-inset-bottom,0px));background:#fff;border-radius:26px 26px 0 0;margin-top:-24px;position:relative;box-shadow:0 -8px 28px #0005}
 #m-ha{display:block;font-size:36px;line-height:1.1;font-weight:800;letter-spacing:-.03em}#m-rs{font-size:16px;font-weight:600;min-height:1.45em}
-#mdl .mb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}#mdl .mb .b{min-height:48px;padding:6px;font-size:14px;line-height:1.2}
+#mdl .mb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}#mdl .mb .b{min-height:48px;padding:6px;font-size:14px;line-height:1.2}
 #mdl .mb:not(:has(:enabled)),#m-ok:disabled{display:none}#m-av{position:absolute;left:14px;right:14px;top:-58px;background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;font-weight:600;font-size:15px;text-align:center}
 #abremapa{background:var(--ink);color:#fff;gap:10px;margin-top:14px}#abremapa svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 </style>
 <dialog id="mdl" aria-label="Marcar a área no mapa"><div class="mw"><div class="mt"><button class="b" id="m-fec">Fechar</button><button class="b" id="m-eu">Onde estou</button></div>
 <div class="mg"><div id="gmap"></div><svg id="mira" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="17"/><path d="M32 4v18M32 42v18M4 32h18M42 32h18"/><circle cx="32" cy="32" r="2.500"/></svg></div><div class="mp"><p id="m-av" hidden></p><div aria-live="polite"><b id="m-ha"></b><p id="m-rs"></p></div>
-<button class="b p" id="m-pin">Marcar canto</button><button class="b" id="m-acha">Medir pelo satélite (aproximado)</button><div class="mb"><button class="b" id="m-des">Desfazer</button><button class="b" id="m-mais">Outro talhão</button></div><button class="b p" id="m-ok">Usar essa área</button></div></div></dialog>
+<button class="b p" id="m-pin">Marcar canto</button><button class="b" id="m-acha">Medir pelo satélite (aproximado)</button><div class="mb"><button class="b" id="m-des">Desfazer</button><button class="b" id="m-zera">Apagar tudo</button><button class="b" id="m-mais">Outro talhão</button></div><button class="b p" id="m-ok">Usar essa área</button></div></div></dialog>
 <dialog id="dlg" aria-label="Orçamento"><div class="in">
 <div class="top"><h2>Orçamento</h2><button class="b" id="fec">Fechar</button></div>
 <button class="b p" id="pdf" hidden>Baixar PDF</button>
@@ -529,7 +529,7 @@ const ponto=(a,b)=>{if(!pols[atu])desenhoPol(atu);pols[atu].getPath().push(new g
 function painel(){puxa();const ha=haDe(mT),x=mT.some(cruza),n=(mT[atu]||[]).length,ok=ha>=.01&&!x;$("m-ha").textContent=ha>0?f(ha,ha<10?2:1)+" ha":"Marca a área";
   let t=n==0?manual?"Arrasta o mapa, põe a mira bem em cima do canto e marca. Quanto mais perto, mais certo.":"Toca dentro do talhão que eu meço ele pelo satélite.":n<3?n==2?"Falta 1 canto pra calcular.":"Faltam 2 cantos pra calcular.":"";if(x)t="As linhas se cruzaram. Arrasta um dos cantos.";
   if(!t){const r=conta(rend(),ha);if(r.falta)t="Confira seus custos pra ver o preço.";else{const p=S.cob.preco==null?Math.ceil(r.sug):num(S.cob.preco);t=`${R(p*ha)} no serviço, a ${R(p)} por hectare`}t+=`. Cada 1 m errado na borda muda ${f(perim(mT)/1e4,2)} ha.`}
-  $("m-rs").textContent=t;$("m-ok").disabled=!ok;$("m-pin").textContent=n&&manual?`Marcar canto ${n+1}`:manual?"Marcar canto":"Marcar cantos na mão";$("m-acha").hidden=n>2;$("m-des").disabled=!mT.some(p=>p.length);$("m-mais").disabled=n<3||x}
+  $("m-rs").textContent=t;$("m-ok").disabled=!ok;$("m-pin").textContent=n&&manual?`Marcar canto ${n+1}`:manual?"Marcar canto":"Marcar cantos na mão";$("m-acha").hidden=n>2;$("m-des").disabled=$("m-zera").disabled=!mT.some(p=>p.length);$("m-mais").disabled=n<3||x}
 const avisoMapa=t=>{$("m-av").textContent=t;$("m-av").hidden=!t};
 const vaiPra=(a,b,z=16)=>{if(!gm)return;gm.setCenter({lat:a,lng:b});gm.setZoom(z)};
 const pegaLocal=()=>new Promise((ok,ruim)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok(p.coords),ruim,{enableHighAccuracy:true,timeout:15000,maximumAge:60000}):ruim());
@@ -594,6 +594,7 @@ $("abremapa").onclick=async()=>{$("mdl").showModal();manual=true;CENA.mapa=false
   refaz();if(mT.flat().length)enquadra();else ondeTo()};
 $("m-fec").onclick=()=>$("mdl").close();$("mdl").addEventListener("close",()=>{ligaMapa.k="";ligaMapa()});$("m-eu").onclick=()=>gm&&ondeTo();$("m-pin").onclick=()=>{const c=gm?.getCenter();if(!c)return;if(gm.getZoom()<16)return avisoMapa("Chega mais perto pra marcar o canto certinho.");avisoMapa("");if(!manual){manual=true;vez++;limpaMarca();$("m-acha").disabled=false;$("m-acha").textContent="Medir pelo satélite (aproximado)";mT[atu]=[];refaz()}ponto(c.lat(),c.lng());navigator.vibrate?.(20)};
 $("m-des").onclick=()=>{while(atu>0&&!mT[atu].length){pols[atu]?.setMap(null);pols.pop();mT.pop();atu--}const p=pols[atu]?.getPath();if(p?.getLength())p.pop();painel()};
+$("m-zera").onclick=()=>{vez++;limpaMarca();pols.forEach(p=>p.setMap(null));pols=[];mT=[[]];atu=0;manual=true;painel();avisoMapa("Apaguei tudo. Pode marcar de novo.");setTimeout(()=>avisoMapa(""),2500)};
 $("m-mais").onclick=()=>{manual=true;mT.push([]);atu=mT.length-1;painel();avisoMapa("Agora marca os cantos do outro talhão.");setTimeout(()=>avisoMapa(""),3000)};
 $("m-ok").onclick=()=>{S.talhoes=mT.filter(p=>p.length>2);const ha=haDe(S.talhoes);S.cob.area=(Math.round(ha*100)/100).toLocaleString("pt-BR",{useGrouping:false});S.mapaOn=true;foco="mapa";$("c-area").value=S.cob.area;save();aba();$("mdl").close();CENA.modo="talhao";cobrar();scrollTo(0,0)};
 
